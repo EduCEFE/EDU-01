@@ -46,3 +46,11 @@ class TestAssistant(unittest.TestCase):
         self.assertIn("Comandos recibidos: 3", response)
         self.assertIn("lampara: apagado", response)
         self.assertIn("luz: encendido", response)
+
+    def test_estado_invalido(self):
+        liz = Assistant("LIZ")
+
+        response = liz.change_device_state("luz", "suspendido")
+
+        self.assertEqual(response, "Estado no válido: suspendido")
+        self.assertEqual(liz.devices["luz"].state, "apagado")
