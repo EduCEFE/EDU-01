@@ -38,14 +38,14 @@ class Assistant:
             if len(parts) < 2:
                 return f"Necesito saber qué dispositivo quieres {action}"
 
-            device = parts[1]
+            device = " ".join(parts[1:])
 
             if action == "encender":
                 new_state = "encendido"
             elif action == "apagar":
                 new_state = "apagado"
 
-            return self.change_device_state(device, new_state)
+            return self.change_target_state(device, new_state)
 
         else:
             return "No reconozco ese comando todavía."
@@ -66,18 +66,86 @@ class Assistant:
         if new_state not in {"encendido", "apagado"}:
             return f"Estado no válido: {new_state}"
 
-        if device in self.devices:
-            selected_device = self.devices[device]
+        if device not in self.devices:
+            return f"No conozco el dispositivo {device}"
+
+        selected_device = self.devices[device]
+
+        try:
+            if hasattr(selected_device, "refresh_state"):
+                selected_device.refresh_state()
 
             if selected_device.state == new_state:
                 return f"El dispositivo {device} ya se encuentra {new_state}."
 
             if new_state == "encendido":
                 selected_device.turn_on()
-            elif new_state == "apagado":
+            else:
                 selected_device.turn_off()
+
+            if selected_device.state != new_state:
+                return f"No pude confirmar el nuevo estado de {device}."
 
             return f"Se actualizo el estado de {device} a {new_state}"
 
-        return f"No conozco el dispositivo {device}"
+        except Exception as error:
+            return f"Error al controlar {device}: {error}"
 
+    def get_groups(self):
+
+        groups = {}
+
+        for name, device in self.devices.items():
+
+            if device.group is not None:
+
+                if device.group not in groups:
+                    groups[device.group] = []
+
+                groups[device.group].append(name)
+
+        return groups
+
+    def change_group_state(self, group, new_state):
+
+        groups = self.get_groups()
+
+        if group == "todo":
+            device_names = list(self.devices.keys())
+
+        elif group in groups:
+            device_names = groups[group]
+
+        else:
+            return f"No conozco el grupo {group}"
+
+        if not device_names:
+            return "No hay dispositivos disponibles."
+
+        results = []
+
+        for name in device_names:
+
+            result = self.change_device_state(
+                name, new_state
+            )
+
+            results.append(result)
+
+        return "\n".join(results)
+
+    def change_target_state(self, target, new_state):
+
+        if target in self.devices:
+
+            return self.change_device_state(
+                target, new_state
+            )
+
+        if target == "todo" or target in self.get_groups():
+
+            return self.change_group_state(
+                target, new_state
+            )
+
+        return f"No conozco el dispositivo {target}"
