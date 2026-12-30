@@ -17,12 +17,45 @@ QLabel#title {
     padding: 10px;
 }
 
-QLabel#response {
+QPlainTextEdit#response {
     background-color: #172033;
     border: 1px solid #334155;
     border-radius: 12px;
-    padding: 14px;
+    padding: 10px;
     color: #E2E8F0;
+    font-size: 14px;
+}
+
+QScrollArea {
+    border: none;
+    background-color: transparent;
+}
+
+QScrollBar:vertical {
+    background: #0B1120;
+    width: 14px;
+    border-radius: 7px;
+    margin: 0px;
+}
+
+QScrollBar::handle:vertical {
+    background: #475569;
+    min-height: 30px;
+    border-radius: 7px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background: #818CF8;
+}
+
+QScrollBar::add-line:vertical,
+QScrollBar::sub-line:vertical {
+    height: 0px;
+}
+
+QScrollBar::add-page:vertical,
+QScrollBar::sub-page:vertical {
+    background: transparent;
 }
 
 QPushButton {

@@ -9,7 +9,11 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
-    QLineEdit
+    QLineEdit,
+    QPlainTextEdit,
+    QScrollArea,
+    QFrame,
+    QSizePolicy
 )
 
 from .assistant import Assistant
@@ -44,12 +48,63 @@ class LizWindow(QMainWindow):
         self.title = QLabel("LIZ - Personal Assistant")
         self.title.setObjectName("title")
 
-        self.response = QLabel("Hola Eduardo. Estoy lista.")
+        self.response = QPlainTextEdit("Hola Eduardo. Estoy lista.")
+
         self.response.setObjectName("response")
-        self.response.setWordWrap(True)
+        self.response.setReadOnly(True)
+        self.response.setFixedHeight(150)
+
+        layout.setContentsMargins(16, 12, 16, 12)
+        layout.setSpacing(10)
 
         layout.addWidget(self.title)
-        layout.addWidget(self.response)
+
+        content_layout = QHBoxLayout()
+        content_layout.setSpacing(16)
+
+        # Columna izquierda
+        devices_panel = QWidget()
+        devices_layout = QVBoxLayout(devices_panel)
+
+        devices_layout.addWidget(
+            QLabel("Dispositivos individuales")
+        )
+
+        devices_scroll = QScrollArea()
+        devices_scroll.setWidgetResizable(True)
+        devices_scroll.setWidget(devices_panel)
+        devices_scroll.setFrameShape(
+            QFrame.Shape.NoFrame
+        )
+
+        # Columna derecha
+        groups_panel = QWidget()
+        groups_layout = QVBoxLayout(groups_panel)
+
+        groups_layout.addWidget(
+            QLabel("Control por grupos")
+        )
+
+        groups_scroll = QScrollArea()
+        groups_scroll.setWidgetResizable(True)
+        groups_scroll.setWidget(groups_panel)
+        groups_scroll.setFrameShape(
+            QFrame.Shape.NoFrame
+        )
+
+        right_layout = QVBoxLayout()
+        right_layout.addWidget(groups_scroll, 1)
+
+        right_layout.addWidget(
+            QLabel("Respuesta de LIZ")
+        )
+
+        right_layout.addWidget(self.response)
+
+        content_layout.addWidget(devices_scroll, 1)
+        content_layout.addLayout(right_layout, 1)
+
+        layout.addLayout(content_layout, 1)
 
         # Controles de dispositivos
         for device in self.liz.devices:
@@ -78,10 +133,10 @@ class LizWindow(QMainWindow):
             device_layout.addWidget(on_button)
             device_layout.addWidget(off_button)
 
-            layout.addLayout(device_layout)
+            devices_layout.addLayout(device_layout)
+            devices_layout.addStretch()
 
         # 
-        layout.addWidget(QLabel("Control por grupos"))
 
         groups = list(self.liz.get_groups().keys())
         groups.append("todo")
@@ -112,7 +167,8 @@ class LizWindow(QMainWindow):
             group_layout.addWidget(on_button)
             group_layout.addWidget(off_button)
 
-            layout.addLayout(group_layout)
+            groups_layout.addLayout(group_layout)
+            groups_layout.addStretch()
 
         # Botón de consulta
         status_button = QPushButton("Consultar estado")
@@ -122,6 +178,16 @@ class LizWindow(QMainWindow):
 
         # Entrada de comandos
         command_layout = QHBoxLayout()
+
+        fullscreen_button = QPushButton(
+            "Cambiar modo de pantalla"
+        )
+
+        fullscreen_button.clicked.connect(
+            self.toggle_fullscreen
+        )
+
+        layout.addWidget(fullscreen_button)
 
         self.command_input = QLineEdit()
         self.command_input.setPlaceholderText(
@@ -218,14 +284,14 @@ class LizWindow(QMainWindow):
     def execute_command(self, command):
 
         if self.busy or self.closing:
-            self.response.setText(
+            self.response.setPlainText(
                 "Estoy procesando otra operación."
             )
             return
 
         self.busy = True
 
-        self.response.setText("Procesando comando...")
+        self.response.setPlainText("Procesando comando...")
 
         self.command_requested.emit(command)
         
@@ -280,7 +346,7 @@ class LizWindow(QMainWindow):
     @Slot(str, dict)
     def on_command_finished(self, response, states):
 
-        self.response.setText(response)
+        self.response.setPlainText(response)
 
         self.update_devices(states)
 
@@ -296,7 +362,7 @@ class LizWindow(QMainWindow):
     @Slot(str)
     def on_worker_error(self, error):
 
-        self.response.setText(f"Error: {error}")
+        self.response.setPlainText(f"Error: {error}")
 
         self.busy = False
         
@@ -313,7 +379,7 @@ class LizWindow(QMainWindow):
             event.accept()
 
         else:
-            self.response.setText(
+            self.response.setPlainText(
                 "Esperando a que termine la comunicación..."
             )
 
