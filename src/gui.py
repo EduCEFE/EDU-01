@@ -15,6 +15,8 @@ from PySide6.QtWidgets import (
 from .assistant import Assistant
 from .device_loader import load_devices
 from .device_worker import DeviceWorker
+from pathlib import Path
+from PySide6.QtGui import QShortcut, QKeySequence
 
 
 class LizWindow(QMainWindow):
@@ -40,7 +42,10 @@ class LizWindow(QMainWindow):
         layout = QVBoxLayout()
 
         self.title = QLabel("LIZ - Personal Assistant")
+        self.title.setObjectName("title")
+
         self.response = QLabel("Hola Eduardo. Estoy lista.")
+        self.response.setObjectName("response")
         self.response.setWordWrap(True)
 
         layout.addWidget(self.title)
@@ -55,6 +60,9 @@ class LizWindow(QMainWindow):
 
             on_button = QPushButton("Encender")
             off_button = QPushButton("Apagar")
+
+            on_button.setObjectName("onButton")
+            off_button.setObjectName("offButton")
 
             on_button.clicked.connect(
                 lambda checked=False, d=device:
@@ -86,6 +94,9 @@ class LizWindow(QMainWindow):
 
             on_button = QPushButton("Encender")
             off_button = QPushButton("Apagar")
+
+            on_button.setObjectName("onButton")
+            off_button.setObjectName("offButton")
 
             on_button.clicked.connect(
                 lambda checked=False, g=group:
@@ -183,6 +194,22 @@ class LizWindow(QMainWindow):
         )
 
         self.refresh_timer.start(5000)
+
+        self.fullscreen_shortcut = QShortcut(
+            QKeySequence("F11"), self
+        )
+
+        self.fullscreen_shortcut.activated.connect(
+            self.toggle_fullscreen
+        )
+
+        self.escape_shortcut = QShortcut(
+            QKeySequence("Escape"), self
+        )
+
+        self.escape_shortcut.activated.connect(
+            self.showNormal
+        )
         
 
     def show_status(self):
@@ -292,15 +319,41 @@ class LizWindow(QMainWindow):
 
             event.ignore()
 
+    def toggle_fullscreen(self):
+
+        if self.isFullScreen():
+            self.showNormal()
+        else:
+            self.showFullScreen()
+
 
 def main():
+
     app = QApplication(sys.argv)
 
+    theme_path = (
+        Path(__file__).resolve().parent
+        / "resources"
+        / "theme.qss"
+    )
+
+    if theme_path.exists():
+        app.setStyleSheet(
+            theme_path.read_text(encoding="utf-8")
+        )
+
     window = LizWindow()
-    window.show()
+
+    if "--fullscreen" in sys.argv:
+        window.showFullScreen()
+    else:
+        window.show()
 
     sys.exit(app.exec())
 
+
+if __name__ == "__main__":
+    main()
 
 if __name__ == "__main__":
     main()
