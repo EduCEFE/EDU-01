@@ -1,4 +1,5 @@
 from PySide6.QtCore import QObject, Signal, Slot
+from concurrent.futures import ThreadPoolExecutor
 
 
 class DeviceWorker(QObject):
@@ -36,16 +37,19 @@ class DeviceWorker(QObject):
     def refresh_devices(self):
 
         try:
-            for name, device in self.liz.devices.items():
+            with ThreadPoolExecutor(max_workers=5) as executor:
 
-                try:
-                    if hasattr(device, "refresh_state"):
-                        device.refresh_state()
+                futures = [
+                    executor.submit(
+                        self.refresh_single_device,
+                        name,
+                        device
+                    )
+                    for name, device in self.liz.devices.items()
+                ]
 
-                except Exception as error:
-                    device.state = "desconectado"
-
-                    print(f"[ERROR] {name}: {error}")
+                for future in futures:
+                    future.result()
 
             self.refresh_finished.emit(
                 self.get_device_states()
@@ -53,3 +57,14 @@ class DeviceWorker(QObject):
 
         except Exception as error:
             self.error_occurred.emit(str(error))
+    
+    def refresh_single_device(self, name, device):
+
+        try:
+            if hasattr(device, "refresh_state"):
+                device.refresh_state()
+
+        except Exception as error:
+            device.state = "desconectado"
+
+            print(f"[ERROR] {name}: {error}")

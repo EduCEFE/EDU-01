@@ -1,4 +1,5 @@
 from .device import Device
+from concurrent.futures import ThreadPoolExecutor
 
 class Assistant:
     def __init__(self, name):
@@ -108,6 +109,9 @@ class Assistant:
 
     def change_group_state(self, group, new_state):
 
+        if new_state not in {"encendido", "apagado"}:
+            return f"Estado no válido: {new_state}"
+
         groups = self.get_groups()
 
         if group == "todo":
@@ -122,15 +126,21 @@ class Assistant:
         if not device_names:
             return "No hay dispositivos disponibles."
 
-        results = []
+        with ThreadPoolExecutor(max_workers=5) as executor:
 
-        for name in device_names:
+            futures = [
+                executor.submit(
+                    self.change_device_state,
+                    name,
+                    new_state
+                )
+                for name in device_names
+            ]
 
-            result = self.change_device_state(
-                name, new_state
-            )
-
-            results.append(result)
+            results = [
+                future.result()
+                for future in futures
+            ]
 
         return "\n".join(results)
 
