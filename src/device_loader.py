@@ -1,11 +1,11 @@
 import json
 
 from pathlib import Path
-
 from .magic_home_device import MagicHomeDevice
 
 
 def load_devices():
+
     config_path = (
         Path(__file__).resolve().parent.parent
         / "config"
@@ -21,17 +21,39 @@ def load_devices():
 
         name = item["name"]
         ip = item["ip"]
-        device_type = item["type"]
+        protocol = item["type"]
+
         group = item.get("group")
 
-        try:
-            if device_type == "magic_home":
-                
-                devices[name] = MagicHomeDevice(name, ip, group)
+        device_type = item.get(
+            "device_type", "light"
+        )
 
-                print(f"[OK] Dispositivo conectado: {name}")
+        protected = item.get(
+            "protected", False
+        )
+
+        try:
+
+            if protocol == "magic_home":
+
+                devices[name] = MagicHomeDevice(
+                    name=name,
+                    ip=ip,
+                    group=group,
+                    device_type=device_type,
+                    protected=protected
+                )
+
+                print(
+                    f"[OK] Dispositivo conectado: {name}"
+                )
 
         except Exception as error:
-            print(f"[ERROR] No se pudo conectar {name}: {error}")
+
+            print(
+                f"[ERROR] No se pudo conectar "
+                f"{name}: {error}"
+            )
 
     return devices

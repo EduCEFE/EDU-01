@@ -72,6 +72,15 @@ class Assistant:
 
         selected_device = self.devices[device]
 
+        if (
+            selected_device.protected
+            and new_state == "apagado"
+        ):
+            return (
+                f"No puedo apagar {device}. "
+                "Es un dispositivo protegido."
+            )
+
         try:
             if hasattr(selected_device, "refresh_state"):
                 selected_device.refresh_state()
@@ -115,7 +124,12 @@ class Assistant:
         groups = self.get_groups()
 
         if group == "todo":
-            device_names = list(self.devices.keys())
+
+            device_names = [
+                name
+                for name, device in self.devices.items()
+                if device.device_type == "light"
+            ]
 
         elif group in groups:
             device_names = groups[group]

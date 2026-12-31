@@ -1,7 +1,16 @@
 class Device:
-    def __init__(self, name, group=None):
+
+    def __init__(
+        self,
+        name,
+        group=None,
+        device_type="light",
+        protected=False
+    ):
         self.name = name
         self.group = group
+        self.device_type = device_type
+        self.protected = protected
         self.state = "apagado"
 
     def turn_on(self):
